@@ -1,0 +1,19 @@
+# Progress
+
+## Done
+
+- Part A (this prompt): Pro screenshots recaptured with DOM pre-shot assertions and Complianz deactivated; Tables and Timetables screenshots checked with the same assertion; Timetables designed default look; smoke script options; shared six-theme engine wired into Tables and Timetables; zips rebuilt and verified.
+- Stock Ticker skeleton, build tooling copied from Timetables, CI with Subversion, suppression audit, reproducible zip.
+- Value source: JSON path picking and field finder, CSV column/row match, number cleaning, encrypted request header.
+- Hourly WP-Cron refresh, last good value, stale after three failures, one alert and one recovery email, fetch log of 20.
+- Admin screen: one value, Test now, Refresh now, preview, status, cron line, market-data note, one dismissible Pro line.
+- Front end: shortcode, block, Elementor widget, three layouts, six shared themes, no JavaScript.
+- Tests: 53 unit, 11 integration, 5 Playwright end-to-end, all green locally.
+- Screenshots: 9 clean shots with DOM assertions, contact sheet built.
+- Zip: 188 KB, Plugin Check 0/0, suppressions 0.
+
+## Next
+
+- Cormac checks the name on wordpress.org, then submits the zip.
+- Docker smoke on PHP 7.4 and 8.4 is Claude's cloud step.
+- Pro add-on: several values, minute refresh, live on-page refresh, ticker bar, sparklines, many-value table. Hooks already exist.
