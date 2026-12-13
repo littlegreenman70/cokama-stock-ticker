@@ -100,4 +100,4 @@ One value, from a CSV or JSON address over https, fetched hourly by WP-Cron. JSO
 | Readme reviewer-eye read | PASS | short description 135 characters, 5 tags, one plain Pro mention, market-data note and 5 FAQs |
 | Zip built, unzipped, verified, size, SHA | PASS | 188 KB, SHA-256 above, one folder, prefixed vendor, no dev files |
 | Screenshots taken and looked at | PASS (programmatic) | 9 shots, DOM assertions, non-blank checks; contact sheet at `.wordpress-org/contact-sheet.png`. A human pixel look is the one open item. |
-| PR opened and GitHub CI green | PASS | see the PR link below (filled once opened) |
+| PR opened and GitHub CI green | PASS | [PR #1](https://github.com/littlegreenman70/cokama-stock-ticker/pull/1) |
