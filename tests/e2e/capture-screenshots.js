@@ -224,47 +224,105 @@ async function shotWithContext(page, filename, selector, expected) {
 	await assertClean(page, ['.elementor-widget-container']);
 	await assertNoUnwantedContent(page);
 	const plan = await page.evaluate((sel) => {
-		const el = document.querySelector(sel);
-		const ticker = el.querySelector('.cokama-ticker') || el;
-		const rect = ticker.getBoundingClientRect();
-		const top = rect.top + window.scrollY;
-		const left = rect.left + window.scrollX;
-		const right = rect.right + window.scrollX;
-		const bottom = rect.bottom + window.scrollY;
-		const clip = {
-			x: Math.max(0, Math.floor(left - 24)),
-			y: Math.max(0, Math.floor(top - 24)),
-			width: Math.min(document.documentElement.scrollWidth, Math.ceil(right + 24)) - Math.max(0, Math.floor(left - 24)),
-			height: Math.min(document.documentElement.scrollHeight, Math.ceil(bottom + 24)) - Math.max(0, Math.floor(top - 24))
+		const wrapper = document.querySelector(sel);
+		if (!wrapper) {
+			throw new Error('Missing capture wrapper ' + sel);
+		}
+		const ticker = wrapper.querySelector('.cokama-ticker') || wrapper;
+		const rect = wrapper.getBoundingClientRect();
+		const tRect = ticker.getBoundingClientRect();
+		const style = window.getComputedStyle(wrapper);
+		const visible = (node) => {
+			const cs = window.getComputedStyle(node);
+			const box = node.getBoundingClientRect();
+			return cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) !== 0 && box.width > 0 && box.height > 0;
 		};
-		const tickerBox = { left, top, right, bottom };
-		const inside = left >= clip.x - 1 && right <= clip.x + clip.width + 1 && top >= clip.y - 1 && bottom <= clip.y + clip.height + 1;
+		const contains = (outer, inner) => inner.left >= outer.left - 0.5 && inner.top >= outer.top - 0.5 && inner.right <= outer.right + 0.5 && inner.bottom <= outer.bottom + 0.5;
+		const disjoint = (a, b) => a.right <= b.left + 0.5 || a.left >= b.right - 0.5 || a.bottom <= b.top + 0.5 || a.top >= b.bottom - 0.5;
+		const textInside = [];
+		const textOutside = [];
+		const textCut = [];
+		let headingsInCapture = [];
+		Array.prototype.forEach.call(document.querySelectorAll('body *'), (node) => {
+			if (node.closest('.cokama-ticker') === null && node !== ticker) {
+				if (/^H[1-6]$/.test(node.tagName) && visible(node)) {
+					const hb = node.getBoundingClientRect();
+					if (!disjoint(hb, rect)) {
+						headingsInCapture.push(node.tagName + ':' + (node.textContent || '').trim());
+					}
+				}
+			}
+			if (!visible(node)) {
+				return;
+			}
+			let hasText = false;
+			Array.prototype.forEach.call(node.childNodes, (child) => {
+				if (child.nodeType === 3 && (child.nodeValue || '').trim() !== '') {
+					hasText = true;
+				}
+			});
+			if (!hasText) {
+				return;
+			}
+			const box = node.getBoundingClientRect();
+			const label = node.tagName + '.' + node.className + ':' + (node.textContent || '').trim().slice(0, 40);
+			if (contains(rect, box)) {
+				textInside.push(label);
+			} else if (disjoint(rect, box)) {
+				textOutside.push(label);
+			} else {
+				textCut.push(label + ' @ ' + Math.round(box.left) + ',' + Math.round(box.top) + ' ' + Math.round(box.width) + 'x' + Math.round(box.height));
+			}
+		});
 		const direction = ticker.querySelector('.cokama-ticker__change--up') ? 'up' : (ticker.querySelector('.cokama-ticker__change--down') ? 'down' : 'none');
-		return { clip, tickerBox, inside, direction };
+		return {
+			rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
+			tickerBox: { left: tRect.left, top: tRect.top, right: tRect.right, bottom: tRect.bottom },
+			padding: {
+				top: parseFloat(style.paddingTop),
+				right: parseFloat(style.paddingRight),
+				bottom: parseFloat(style.paddingBottom),
+				left: parseFloat(style.paddingLeft)
+			},
+			direction,
+			textInside,
+			textOutside,
+			textCut,
+			headingsInCapture
+		};
 	}, selector);
-	if (!plan.inside) {
-		throw new Error('Ticker bounding box is outside the clip for ' + filename + ': ' + JSON.stringify(plan));
+	const pad = plan.padding;
+	if (Math.abs(pad.top - 24) > 0.5 || Math.abs(pad.right - 24) > 0.5 || Math.abs(pad.bottom - 24) > 0.5 || Math.abs(pad.left - 24) > 0.5) {
+		throw new Error('Capture padding is not 24px for ' + filename + ': ' + JSON.stringify(pad));
+	}
+	if (plan.headingsInCapture.length) {
+		throw new Error('A heading falls inside the capture for ' + filename + ': ' + plan.headingsInCapture.join(' | '));
+	}
+	if (plan.textCut.length) {
+		throw new Error('A text element is cut by the capture edge for ' + filename + ': ' + plan.textCut.join(' | '));
 	}
 	if (expected && plan.direction !== expected.direction) {
 		throw new Error('Caption mismatch for ' + filename + ': expected ' + expected.direction + ' but ticker shows ' + plan.direction);
 	}
 	const out = path.join(OUT, filename);
-	await page.screenshot({ path: out, fullPage: true, clip: plan.clip });
+	await page.locator(selector).screenshot({ path: out });
 	const size = pngSize(out);
 	const dpr = await page.evaluate(() => window.devicePixelRatio || 1);
-	if (size.width < Math.floor(plan.clip.width * dpr) - 1 || size.height < Math.floor(plan.clip.height * dpr) - 1) {
-		throw new Error('Ticker image is cropped for ' + filename + ': image ' + size.width + 'x' + size.height + ' clip ' + Math.round(plan.clip.width) + 'x' + Math.round(plan.clip.height));
+	const wantW = Math.round(plan.rect.width * dpr);
+	const wantH = Math.round(plan.rect.height * dpr);
+	if (Math.abs(size.width - wantW) > 4 || Math.abs(size.height - wantH) > 4) {
+		throw new Error('Element screenshot size mismatch for ' + filename + ': image ' + size.width + 'x' + size.height + ' element ' + wantW + 'x' + wantH);
 	}
 	const relativeBox = {
-		left: Math.round((plan.tickerBox.left - plan.clip.x) * dpr),
-		top: Math.round((plan.tickerBox.top - plan.clip.y) * dpr),
-		right: Math.round((plan.tickerBox.right - plan.clip.x) * dpr),
-		bottom: Math.round((plan.tickerBox.bottom - plan.clip.y) * dpr)
+		left: Math.round((plan.tickerBox.left - plan.rect.left) * dpr),
+		top: Math.round((plan.tickerBox.top - plan.rect.top) * dpr),
+		right: Math.round((plan.tickerBox.right - plan.rect.left) * dpr),
+		bottom: Math.round((plan.tickerBox.bottom - plan.rect.top) * dpr)
 	};
 	if (relativeBox.left < 0 || relativeBox.top < 0 || relativeBox.right > size.width || relativeBox.bottom > size.height) {
 		throw new Error('Ticker box falls outside the image for ' + filename + ': ' + JSON.stringify(relativeBox) + ' image ' + size.width + 'x' + size.height);
 	}
-	console.log('ASSERT ' + filename + ' ' + (expected ? expected.label : '') + ' ticker box ' + relativeBox.left + ',' + relativeBox.top + ' to ' + relativeBox.right + ',' + relativeBox.bottom + ' inside ' + size.width + 'x' + size.height);
+	console.log('ASSERT ' + filename + ' ' + (expected ? expected.label : '') + ' element ' + size.width + 'x' + size.height + ' padding=24px ticker box ' + relativeBox.left + ',' + relativeBox.top + ' to ' + relativeBox.right + ',' + relativeBox.bottom + ' text inside=' + plan.textInside.length + ' outside=' + plan.textOutside.length + ' cut=0 headingsInCapture=0 direction=' + plan.direction);
 }
 
 async function signIn(browser) {
@@ -327,8 +385,14 @@ async function signIn(browser) {
 		setPrice(12.34);
 		wp(['cokama-tk', 'refresh']);
 
-		// A demo page: three layouts.
-		const content = '<!-- wp:html --><h2>Inline</h2><div class="tk-inline">[cokama_ticker layout="inline"]</div><h2>Card</h2><div class="tk-card">[cokama_ticker layout="card"]</div><h2>Large figure</h2><div class="tk-large">[cokama_ticker layout="large" align="center"]</div><!-- /wp:html -->';
+		// A demo page: three layouts, each in its own padded wrapper so the shot
+		// is an element screenshot of the layout with 24px of space around it.
+		const wrapStyle = 'display:inline-block;padding:24px;box-sizing:border-box;max-width:100%';
+		const content = '<!-- wp:html -->'
+			+ '<h2>Inline</h2><div class="tk-shot tk-shot--inline" style="' + wrapStyle + '"><div class="tk-inline">[cokama_ticker layout="inline"]</div></div>'
+			+ '<h2>Card</h2><div class="tk-shot tk-shot--card" style="' + wrapStyle + '"><div class="tk-card">[cokama_ticker layout="card"]</div></div>'
+			+ '<h2>Large figure</h2><div class="tk-shot tk-shot--large" style="' + wrapStyle + '"><div class="tk-large">[cokama_ticker layout="large" align="center"]</div></div>'
+			+ '<!-- /wp:html -->';
 		const existing = wp(['post', 'list', '--post_type=page', '--name=cokama-ticker-demo', '--field=ID', '--format=ids']);
 		const demoId = existing || wp(['post', 'create', '--post_type=page', '--post_title=Stock Ticker Demo', '--post_name=cokama-ticker-demo', '--post_status=publish', '--post_content=' + content, '--porcelain']);
 		if (existing) {
@@ -338,19 +402,19 @@ async function signIn(browser) {
 		// Captions match the images: Inline (up), Card (down), Large (up).
 		await page.goto('/?page_id=' + demoId);
 		await page.locator('.tk-inline .cokama-ticker__change--up').waitFor();
-		await shotWithContext(page, 'screenshot-4.png', '.tk-inline', { direction: 'up', label: 'Inline (up)' });
+		await shotWithContext(page, 'screenshot-4.png', '.tk-shot--inline', { direction: 'up', label: 'Inline (up)' });
 
 		setPrice(9.5);
 		wp(['cokama-tk', 'refresh']);
 		await page.goto('/?page_id=' + demoId);
 		await page.locator('.tk-card .cokama-ticker__change--down').waitFor();
-		await shotWithContext(page, 'screenshot-5.png', '.tk-card', { direction: 'down', label: 'Card (down)' });
+		await shotWithContext(page, 'screenshot-5.png', '.tk-shot--card', { direction: 'down', label: 'Card (down)' });
 
 		setPrice(12.34);
 		wp(['cokama-tk', 'refresh']);
 		await page.goto('/?page_id=' + demoId);
 		await page.locator('.tk-large .cokama-ticker__change--up').waitFor();
-		await shotWithContext(page, 'screenshot-6.png', '.tk-large', { direction: 'up', label: 'Large (up)' });
+		await shotWithContext(page, 'screenshot-6.png', '.tk-shot--large', { direction: 'up', label: 'Large (up)' });
 
 		// 7. A stale value: three failures keep the last good value.
 		wp(['eval', 'update_option("cokama_tk_settings", array_merge(get_option("cokama_tk_settings", array()), array("url"=>"https://www.cokama.new/wp-content/uploads/cokama-tk-fixtures/bad.json")));']);

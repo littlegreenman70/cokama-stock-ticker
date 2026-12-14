@@ -29,3 +29,8 @@
 - Done: capture overlay guard rejects any outside fixed/sticky overlay or cookie text; element captures pass the same guard.
 - Done: `.wordpress-org/` assets built by `bin/build-assets.sh` with assertions; assets contact sheet built.
 - Done: `str_getcsv()` escape argument made explicit for PHP 8.4; unit and integration tests pass. Zip rebuilt and verified. Docker smoke remains the cloud step.
+
+## Prompt 09
+
+- Done: shots 4, 5 and 6 recaptured as 24 px padded element screenshots (padding=24px, ticker box 48,48 in 2x pixels, 0 cut text elements, 0 headings in capture). Contact sheet rebuilt.
+- Done: zip rebuilt (188K, SHA-256 fdd820f983c94b2bb14f4d6fd32406800f7299a583d03a5392630d001824bc5c), Plugin Check 0/0, check-suppressions 0, Playwright 5/5.
