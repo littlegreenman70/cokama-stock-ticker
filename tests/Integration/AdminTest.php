@@ -97,6 +97,27 @@ final class AdminTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Another plugin can take over the admin screen through the generic filter.
+	 */
+	public function test_screen_callback_takeover() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		add_filter(
+			'cokama_tk_admin_screen_callback',
+			static function () {
+				return static function () {
+					echo 'pro screen';
+				};
+			}
+		);
+
+		ob_start();
+		$this->admin->render();
+		$html = (string) ob_get_clean();
+
+		$this->assertSame( 'pro screen', $html );
+	}
+
+	/**
 	 * A subscriber is refused.
 	 */
 	public function test_subscriber_refused() {

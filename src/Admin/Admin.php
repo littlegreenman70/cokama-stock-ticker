@@ -78,6 +78,20 @@ final class Admin {
 	}
 
 	/**
+	 * Callback from another plugin that takes over this admin screen.
+	 *
+	 * Cokama Stock Ticker Pro returns a callable here so the free form, its
+	 * preview and its admin assets step aside while the Pro screen renders.
+	 *
+	 * @return callable|null
+	 */
+	private function screen_callback() {
+		$callback = apply_filters( 'cokama_tk_admin_screen_callback', null );
+
+		return is_callable( $callback ) ? $callback : null;
+	}
+
+	/**
 	 * Screen assets.
 	 *
 	 * @param string $hook Hook.
@@ -85,6 +99,9 @@ final class Admin {
 	 */
 	public function assets( $hook ) {
 		if ( ! $this->core->is_our_screen( $hook ) ) {
+			return;
+		}
+		if ( null !== $this->screen_callback() ) {
 			return;
 		}
 
@@ -133,6 +150,11 @@ final class Admin {
 	public function render() {
 		if ( ! current_user_can( Config::capability() ) ) {
 			wp_die( esc_html__( 'You do not have permission to manage the ticker.', 'cokama-stock-ticker' ) );
+		}
+		$callback = $this->screen_callback();
+		if ( null !== $callback ) {
+			call_user_func( $callback );
+			return;
 		}
 
 		$settings   = Config::all();

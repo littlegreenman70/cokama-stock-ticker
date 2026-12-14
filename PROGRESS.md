@@ -34,3 +34,8 @@
 
 - Done: shots 4, 5 and 6 recaptured as 24 px padded element screenshots (padding=24px, ticker box 48,48 in 2x pixels, 0 cut text elements, 0 headings in capture). Contact sheet rebuilt.
 - Done: zip rebuilt (188K, SHA-256 fdd820f983c94b2bb14f4d6fd32406800f7299a583d03a5392630d001824bc5c), Plugin Check 0/0, check-suppressions 0, Playwright 5/5.
+
+## Prompt 10
+
+- Done: added `cokama_tk_admin_screen_callback` filter so Stock Ticker Pro can take over Cokama Tools > Stock Ticker without duplicate forms or assets; unit test `test_screen_callback_takeover` added.
+- Done: free lint, PHP 7.4 compat, PHPStan, PHPUnit (54 unit + 12 integration) and suppression check pass; branch pushed and PR #1 remains green.
