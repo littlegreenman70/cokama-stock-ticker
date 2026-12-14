@@ -26,16 +26,20 @@ const FORBIDDEN = [
 	'.notice:not(.cokama-notice)',
 	'.elementor-license-banner',
 	'#elementor-notice-bar',
+	'.e-notice-bar',
+	'[class*="elementor-license"]',
+	'[id*="elementor-notice"]',
 	'.jupiterx-corner-buttons'
 ];
 
 const CAPTURE_CSS = [
 	'[class*="cmplz"]{display:none!important}',
-	'.e-notice{display:none!important}',
+	'.e-notice,.e-notice-bar{display:none!important}',
 	'#e-admin-top-bar .e-admin-top-bar__notice{display:none!important}',
 	'.notice:not(.cokama-notice){display:none!important}',
-	'.elementor-license-banner,#elementor-notice-bar{display:none!important}',
-	'.jupiterx-corner-buttons{display:none!important}'
+	'.elementor-license-banner,#elementor-notice-bar,.e-notice-bar,[class*="elementor-license"],[id*="elementor-notice"]{display:none!important}',
+	'.jupiterx-corner-buttons{display:none!important}',
+	'.yoast-issue-counter,[class*="yoast-issue-counter"],#wpadminbar .wpseo-score-icon{display:none!important}'
 ].join('\n');
 
 fs.mkdirSync(OUT, { recursive: true });
@@ -48,6 +52,54 @@ function setPrice(price) {
 	const data = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
 	data.quote.price = price;
 	fs.writeFileSync(FIXTURE, JSON.stringify(data, null, 1));
+}
+
+
+async function assertNoUnwantedContent(page) {
+	const problems = await page.evaluate(() => {
+		const visible = (node) => {
+			const style = window.getComputedStyle(node);
+			const box = node.getBoundingClientRect();
+			return style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0' && box.width > 0 && box.height > 0;
+		};
+		const badText = [];
+		const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+		let node;
+		while ((node = walker.nextNode())) {
+			const text = (node.nodeValue || '').trim();
+			if (!text || !node.parentElement || !visible(node.parentElement)) {
+				continue;
+			}
+			if (/Activate Your License|Activate your license/i.test(text) || /E2E|\d{10}/.test(text)) {
+				badText.push(text.slice(0, 160));
+			}
+		}
+		const pink = [];
+		document.querySelectorAll('body *').forEach((element) => {
+			if (!visible(element)) {
+				return;
+			}
+			const bg = window.getComputedStyle(element).backgroundColor || '';
+			const match = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/);
+			if (!match) {
+				return;
+			}
+			const r = Number(match[1]);
+			const g = Number(match[2]);
+			const alpha = match[4] === undefined ? 1 : Number(match[4]);
+			if (alpha > 0.05 && r > 180 && g < 80) {
+				pink.push(element.tagName + '.' + element.className + ' ' + bg);
+			}
+		});
+		return { badText, pink };
+	});
+	if (problems.badText.length) {
+		throw new Error('Unwanted visible text: ' + problems.badText.join(' | '));
+	}
+	if (problems.pink.length) {
+		throw new Error('Pink/magenta background visible: ' + problems.pink.slice(0, 8).join(' | '));
+	}
+	console.log('  CHECK no E2E/timestamps and no pink licence bar');
 }
 
 async function assertClean(page, allowed = []) {
@@ -72,7 +124,7 @@ async function assertClean(page, allowed = []) {
 			if (style.position !== 'fixed' && style.position !== 'sticky') {
 				return;
 			}
-			if (node.closest('#wpadminbar, #adminmenuwrap, #adminmenuback, #wpfooter, header, nav, .site-header, .elementor-element, [class*="cokama"]')) {
+			if (node.closest('#wpadminbar, #adminmenuwrap, #adminmenuback, #wpfooter, header, nav, .site-header, #elementor-panel, #elementor-panel-elements-search-area, #elementor-editor-wrapper, .elementor-element, [class*="cokama"]')) {
 				return;
 			}
 			if (allow.some((selector) => node.matches(selector))) {
@@ -99,12 +151,31 @@ async function shot(page, filename, options = {}) {
 	}
 	await page.waitForTimeout(300);
 	await assertClean(page, allow);
+	await assertNoUnwantedContent(page);
 	if (selector) {
 		await page.locator(selector).screenshot({ path: path.join(OUT, filename) });
 	} else {
 		await page.screenshot({ path: path.join(OUT, filename), fullPage });
 	}
 	console.log('Saved ' + filename);
+}
+
+async function shotWithContext(page, filename, selector) {
+	await page.addStyleTag({ content: CAPTURE_CSS });
+	await page.locator(selector).first().scrollIntoViewIfNeeded();
+	await page.waitForTimeout(300);
+	await assertClean(page, ['.elementor-widget-container']);
+	await assertNoUnwantedContent(page);
+	const clip = await page.evaluate((sel) => {
+		const el = document.querySelector(sel);
+		const rect = el.getBoundingClientRect();
+		const top = rect.top + window.scrollY;
+		const bottom = rect.bottom + window.scrollY;
+		const width = Math.min(window.innerWidth, document.documentElement.scrollWidth);
+		return { x: 0, y: Math.max(0, top - 110), width, height: Math.min(document.documentElement.scrollHeight, bottom + 110) - Math.max(0, top - 110) };
+	}, selector);
+	await page.screenshot({ path: path.join(OUT, filename), fullPage: true, clip });
+	console.log('Saved ' + filename + ' (content context clip ' + Math.round(clip.width) + 'x' + Math.round(clip.height) + ')');
 }
 
 async function signIn(browser) {
@@ -127,6 +198,12 @@ async function signIn(browser) {
 		complianz = true;
 	} catch (error) {
 		console.log('Complianz already inactive.');
+	}
+
+	try {
+		wp(['eval', 'foreach (get_posts(array("post_type"=>"any","post_status"=>"any","posts_per_page"=>-1)) as $p) { if (preg_match("/E2E|[0-9]{10}/i", $p->post_title)) { wp_delete_post($p->ID, true); } }']);
+	} catch (error) {
+		console.log('No test posts to delete.');
 	}
 
 	const browser = await chromium.launch();
@@ -169,17 +246,19 @@ async function signIn(browser) {
 			wp(['post', 'update', demoId, '--post_content=' + content]);
 		}
 
-		// A falling value, so the down arrow appears in one shot.
+		// Up example for inline and Card; down example for Large.
+		await page.goto('/?page_id=' + demoId);
+		await shotWithContext(page, 'screenshot-4.png', '.tk-inline');
+		await page.locator('.tk-card .cokama-ticker__change--up').waitFor();
+		console.log('ASSERT shot 5 Card layout shows up change');
+		await shot(page, 'screenshot-5.png', { selector: '.tk-card' });
+
 		setPrice(9.5);
 		wp(['cokama-tk', 'refresh']);
 		await page.goto('/?page_id=' + demoId);
-		await shot(page, 'screenshot-4.png', { selector: '.tk-inline' });
-
-		setPrice(12.34);
-		wp(['cokama-tk', 'refresh']);
-		await page.goto('/?page_id=' + demoId);
-		await shot(page, 'screenshot-5.png', { selector: '.tk-card' });
-		await shot(page, 'screenshot-6.png', { selector: '.tk-large' });
+		await page.locator('.tk-large .cokama-ticker__change--down').waitFor();
+		console.log('ASSERT shot 6 Large layout shows down change');
+		await shotWithContext(page, 'screenshot-6.png', '.tk-large');
 
 		// 7. A stale value: three failures keep the last good value.
 		wp(['eval', 'update_option("cokama_tk_settings", array_merge(get_option("cokama_tk_settings", array()), array("url"=>"https://www.cokama.new/wp-content/uploads/cokama-tk-fixtures/bad.json")));']);
@@ -196,6 +275,7 @@ async function signIn(browser) {
 
 		// 8. The Elementor widget.
 		wp(['eval', 'update_option("cokama_tk_settings", array_merge(get_option("cokama_tk_settings", array()), array("url"=>"https://www.cokama.new/wp-content/uploads/cokama-tk-fixtures/quote.json")));']);
+		setPrice(12.34);
 		try {
 			wp(['cokama-tk', 'refresh']);
 		} catch (error) {
@@ -215,6 +295,8 @@ async function signIn(browser) {
 		].join(' ')]);
 		await page.goto('/?page_id=' + elementorId);
 		await page.locator('.cokama-ticker').first().waitFor();
+		await page.locator('.cokama-ticker__change--up').waitFor();
+		console.log('ASSERT shot 8 Elementor Large layout shows up change');
 		await shot(page, 'screenshot-8.png', { selector: '.cokama-ticker', allow: ['.elementor-widget-container'] });
 
 		// 9. Phone view with a day filter style narrow column.
@@ -227,9 +309,12 @@ async function signIn(browser) {
 			hasTouch: true,
 			storageState: AUTH
 		});
+		setPrice(9.5);
+		wp(['cokama-tk', 'refresh']);
 		const phonePage = await phone.newPage();
 		await phonePage.goto('/?page_id=' + demoId);
-		await phonePage.locator('.tk-card .cokama-ticker').waitFor();
+		await phonePage.locator('.tk-card .cokama-ticker__change--down').waitFor();
+		console.log('ASSERT shot 9 phone Card layout shows down change');
 		await shot(phonePage, 'screenshot-9.png', { selector: '.tk-card', allow: ['.elementor-widget-container'] });
 		await phone.close();
 

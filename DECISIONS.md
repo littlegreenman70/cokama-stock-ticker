@@ -12,3 +12,5 @@
 - 2026-12-13: Tests use `tests/fixtures/` and the local site's fixture copies. No test or CI job calls a market-data service.
 - 2026-12-13: Tables keeps "Keep my spreadsheet's look" above the six shared themes, as the brief requires; Timetables' Clean is the new designed default and Minimal is the old plain look.
 - 2026-12-13: Domain Path header removed from the ticker plugin. The empty `languages` folder is not shipped in the zip, and WordPress uses `/languages` by default, so the header was noise that Plugin Check flagged.
+- 2026-12-14: `No change` is ordinary visible text with an `unchanged` screen-reader span; the flat arrow stays decorative, so assistive tech hears one clear phrase.
+- 2026-12-14: Context screenshots clip full viewport width around the ticker with 110 px above and below, showing where the ticker sits without empty page space.

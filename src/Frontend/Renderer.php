@@ -145,7 +145,7 @@ final class Renderer {
 
 		$change = $value - (float) $state['previous'];
 		$class  = 'same';
-		$word   = __( 'no change', 'cokama-stock-ticker' );
+		$word   = __( 'unchanged', 'cokama-stock-ticker' );
 		$icon   = 'flat';
 		if ( $change > 0.0000001 ) {
 			$class = 'up';
@@ -157,6 +157,16 @@ final class Renderer {
 			$icon  = 'down';
 		}
 
+		if ( 'same' === $class ) {
+			$html  = '<p class="cokama-ticker__change cokama-ticker__change--same" style="color:var(--cokama-ticker-muted)">';
+			$html .= $this->icon( $icon );
+			$html .= '<span class="screen-reader-text">' . esc_html( $word ) . ' </span>';
+			$html .= '<span aria-hidden="true">' . esc_html__( 'No change', 'cokama-stock-ticker' ) . '</span>';
+			$html .= '</p>';
+
+			return $html;
+		}
+
 		$text = ( $change > 0 ? '+' : '' ) . Number::format( $change, (int) $settings['decimals'], ! empty( $settings['thousands'] ) );
 		if ( ! empty( $settings['show_percent'] ) ) {
 			$percent = Number::percent( $value, (float) $state['previous'] );
@@ -165,7 +175,7 @@ final class Renderer {
 			}
 		}
 
-		$colour = 'up' === $class ? (string) $settings['up_colour'] : ( ( 'down' === $class ? (string) $settings['down_colour'] : '#4a5560' ) );
+		$colour = 'up' === $class ? (string) $settings['up_colour'] : (string) $settings['down_colour'];
 		$colour = Config::hex( $colour );
 		if ( '' === $colour ) {
 			$colour = 'down' === $class ? '#b32d2e' : '#1a7f37';

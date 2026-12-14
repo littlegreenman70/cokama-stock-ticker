@@ -166,6 +166,19 @@ final class RendererTest extends TestCase {
 	}
 
 	/**
+	 * No change says so in words, with "unchanged" for screen readers.
+	 */
+	public function test_no_change_markup() {
+		$this->seed( 12.34, 12.34 );
+		$html = ( new Renderer() )->render();
+
+		$this->assertStringContainsString( 'cokama-ticker__change--same', $html );
+		$this->assertStringContainsString( '<span class="screen-reader-text">unchanged </span>', $html );
+		$this->assertStringContainsString( '<span aria-hidden="true">No change</span>', $html );
+		$this->assertStringNotContainsString( '0.00', $html );
+	}
+
+	/**
 	 * Stale values say so.
 	 */
 	public function test_stale_marker() {

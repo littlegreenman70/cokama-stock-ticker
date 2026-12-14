@@ -17,3 +17,8 @@
 - Cormac checks the name on wordpress.org, then submits the zip.
 - Docker smoke on PHP 7.4 and 8.4 is Claude's cloud step.
 - Pro add-on: several values, minute refresh, live on-page refresh, ticker bar, sparklines, many-value table. Hooks already exist.
+## Prompt 07
+
+- Done: zero change renders `No change` in muted text with screen-reader `unchanged`; unit test asserts it and forbids `0.00`.
+- Done: screenshots include Card and Large up/down examples; shots 4 and 6 use content+context clips; capture checks no E2E/10-digit/pink.
+- Done: contact sheet and docs copies rebuilt; smoke script fixes; zip rebuilt.
