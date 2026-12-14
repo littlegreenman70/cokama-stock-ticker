@@ -39,3 +39,8 @@
 
 - Done: added `cokama_tk_admin_screen_callback` filter so Stock Ticker Pro can take over Cokama Tools > Stock Ticker without duplicate forms or assets; unit test `test_screen_callback_takeover` added.
 - Done: free lint, PHP 7.4 compat, PHPStan, PHPUnit (54 unit + 12 integration) and suppression check pass; branch pushed and PR #1 remains green.
+
+## Prompt 11
+
+- Done: added `bin/check-zip-fresh.sh` comparing every PHP/JS/CSS file in the built zip with committed HEAD.
+- Done: rebuilt `~/Downloads/cokama-stock-ticker.zip` so it includes commit 29cb7ab (screen takeover hook); freshness check PASS.
