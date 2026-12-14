@@ -212,7 +212,7 @@ final class Parser {
 			if ( '' === trim( (string) $line ) ) {
 				continue;
 			}
-			$row = str_getcsv( (string) $line, $delimiter );
+			$row = str_getcsv( (string) $line, $delimiter, '"', '\\' );
 			if ( array( null ) === $row || array( '' ) === $row ) {
 				continue;
 			}

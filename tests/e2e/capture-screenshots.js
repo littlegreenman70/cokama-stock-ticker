@@ -20,7 +20,10 @@ const FIXTURE = path.join(WP, 'wp-content/uploads/cokama-tk-fixtures/quote.json'
 const URL = BASE + '/wp-content/uploads/cokama-tk-fixtures/quote.json';
 
 const FORBIDDEN = [
-	'[class*="cmplz"]',
+	'#cmplz-cookiebanner-container',
+	'#cmplz-manage-consent',
+	'.cmplz-cookiebanner',
+	'.cmplz-manage-consent',
 	'.e-notice',
 	'#e-admin-top-bar .e-admin-top-bar__notice',
 	'.notice:not(.cokama-notice)',
@@ -33,7 +36,7 @@ const FORBIDDEN = [
 ];
 
 const CAPTURE_CSS = [
-	'[class*="cmplz"]{display:none!important}',
+	'#cmplz-cookiebanner-container,#cmplz-manage-consent,.cmplz-cookiebanner,.cmplz-manage-consent{display:none!important}',
 	'.e-notice,.e-notice-bar{display:none!important}',
 	'#e-admin-top-bar .e-admin-top-bar__notice{display:none!important}',
 	'.notice:not(.cokama-notice){display:none!important}',
@@ -117,8 +120,15 @@ async function assertClean(page, allowed = []) {
 		throw new Error('Notice visible: ' + visible.join(' | '));
 	}
 
-	const overlays = await page.evaluate((allow) => {
-		const found = [];
+	const foreign = await page.evaluate((allow) => {
+		const visible = (node) => {
+			const style = window.getComputedStyle(node);
+			const box = node.getBoundingClientRect();
+			return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) !== 0 && box.width > 0 && box.height > 0;
+		};
+		const overlaps = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+		const roots = Array.from(document.querySelectorAll('.cokama-ticker'));
+		const overlays = [];
 		document.querySelectorAll('body *').forEach((node) => {
 			const style = window.getComputedStyle(node);
 			if (style.position !== 'fixed' && style.position !== 'sticky') {
@@ -130,16 +140,55 @@ async function assertClean(page, allowed = []) {
 			if (allow.some((selector) => node.matches(selector))) {
 				return;
 			}
-			const rect = node.getBoundingClientRect();
-			if (rect.width * rect.height > 2500 && style.display !== 'none' && style.visibility !== 'hidden') {
-				found.push(node.className || node.tagName);
+			if (!visible(node)) {
+				return;
 			}
+			const rect = node.getBoundingClientRect();
+			if (rect.width * rect.height < 2500) {
+				return;
+			}
+			if (roots.length && !roots.some((root) => overlaps(rect, root.getBoundingClientRect()))) {
+				return;
+			}
+			overlays.push(node.tagName + '#' + node.id + '.' + node.className);
 		});
-		return found;
+		const badText = [];
+		const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+		let textNode;
+		while ((textNode = walker.nextNode())) {
+			const text = (textNode.nodeValue || '').trim();
+			const parent = textNode.parentElement;
+			if (!text || !parent || !visible(parent) || parent.closest('.cokama-ticker, #wpadminbar, #adminmenu, #adminmenuwrap, #elementor-panel')) {
+				continue;
+			}
+			if (!/\b(accept|cookie)\b/i.test(text)) {
+				continue;
+			}
+			const box = parent.getBoundingClientRect();
+			let fixed = false;
+			let cursor = parent;
+			while (cursor && cursor !== document.body) {
+				const cs = window.getComputedStyle(cursor);
+				if (cs.position === 'fixed' || cs.position === 'sticky') {
+					fixed = true;
+					break;
+				}
+				cursor = cursor.parentElement;
+			}
+			const inPlugin = roots.some((root) => overlaps(box, root.getBoundingClientRect()));
+			if (roots.length && !fixed && !inPlugin) {
+				continue;
+			}
+			badText.push(text.slice(0, 140));
+		}
+		return { overlays, badText };
 	}, allowed);
 
-	if (overlays.length) {
-		throw new Error('Floating element overlay: ' + overlays.join(' | '));
+	if (foreign.overlays.length) {
+		throw new Error('Floating element overlay: ' + foreign.overlays.join(' | '));
+	}
+	if (foreign.badText.length) {
+		throw new Error('Cookie or accept text outside the plugin: ' + foreign.badText.join(' | '));
 	}
 }
 
@@ -160,22 +209,62 @@ async function shot(page, filename, options = {}) {
 	console.log('Saved ' + filename);
 }
 
-async function shotWithContext(page, filename, selector) {
+function pngSize(file) {
+	const buffer = fs.readFileSync(file);
+	if (buffer.length < 24 || buffer.toString('ascii', 1, 4) !== 'PNG') {
+		throw new Error('Not a PNG: ' + file);
+	}
+	return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+}
+
+async function shotWithContext(page, filename, selector, expected) {
 	await page.addStyleTag({ content: CAPTURE_CSS });
 	await page.locator(selector).first().scrollIntoViewIfNeeded();
 	await page.waitForTimeout(300);
 	await assertClean(page, ['.elementor-widget-container']);
 	await assertNoUnwantedContent(page);
-	const clip = await page.evaluate((sel) => {
+	const plan = await page.evaluate((sel) => {
 		const el = document.querySelector(sel);
-		const rect = el.getBoundingClientRect();
+		const ticker = el.querySelector('.cokama-ticker') || el;
+		const rect = ticker.getBoundingClientRect();
 		const top = rect.top + window.scrollY;
+		const left = rect.left + window.scrollX;
+		const right = rect.right + window.scrollX;
 		const bottom = rect.bottom + window.scrollY;
-		const width = Math.min(window.innerWidth, document.documentElement.scrollWidth);
-		return { x: 0, y: Math.max(0, top - 110), width, height: Math.min(document.documentElement.scrollHeight, bottom + 110) - Math.max(0, top - 110) };
+		const clip = {
+			x: Math.max(0, Math.floor(left - 24)),
+			y: Math.max(0, Math.floor(top - 24)),
+			width: Math.min(document.documentElement.scrollWidth, Math.ceil(right + 24)) - Math.max(0, Math.floor(left - 24)),
+			height: Math.min(document.documentElement.scrollHeight, Math.ceil(bottom + 24)) - Math.max(0, Math.floor(top - 24))
+		};
+		const tickerBox = { left, top, right, bottom };
+		const inside = left >= clip.x - 1 && right <= clip.x + clip.width + 1 && top >= clip.y - 1 && bottom <= clip.y + clip.height + 1;
+		const direction = ticker.querySelector('.cokama-ticker__change--up') ? 'up' : (ticker.querySelector('.cokama-ticker__change--down') ? 'down' : 'none');
+		return { clip, tickerBox, inside, direction };
 	}, selector);
-	await page.screenshot({ path: path.join(OUT, filename), fullPage: true, clip });
-	console.log('Saved ' + filename + ' (content context clip ' + Math.round(clip.width) + 'x' + Math.round(clip.height) + ')');
+	if (!plan.inside) {
+		throw new Error('Ticker bounding box is outside the clip for ' + filename + ': ' + JSON.stringify(plan));
+	}
+	if (expected && plan.direction !== expected.direction) {
+		throw new Error('Caption mismatch for ' + filename + ': expected ' + expected.direction + ' but ticker shows ' + plan.direction);
+	}
+	const out = path.join(OUT, filename);
+	await page.screenshot({ path: out, fullPage: true, clip: plan.clip });
+	const size = pngSize(out);
+	const dpr = await page.evaluate(() => window.devicePixelRatio || 1);
+	if (size.width < Math.floor(plan.clip.width * dpr) - 1 || size.height < Math.floor(plan.clip.height * dpr) - 1) {
+		throw new Error('Ticker image is cropped for ' + filename + ': image ' + size.width + 'x' + size.height + ' clip ' + Math.round(plan.clip.width) + 'x' + Math.round(plan.clip.height));
+	}
+	const relativeBox = {
+		left: Math.round((plan.tickerBox.left - plan.clip.x) * dpr),
+		top: Math.round((plan.tickerBox.top - plan.clip.y) * dpr),
+		right: Math.round((plan.tickerBox.right - plan.clip.x) * dpr),
+		bottom: Math.round((plan.tickerBox.bottom - plan.clip.y) * dpr)
+	};
+	if (relativeBox.left < 0 || relativeBox.top < 0 || relativeBox.right > size.width || relativeBox.bottom > size.height) {
+		throw new Error('Ticker box falls outside the image for ' + filename + ': ' + JSON.stringify(relativeBox) + ' image ' + size.width + 'x' + size.height);
+	}
+	console.log('ASSERT ' + filename + ' ' + (expected ? expected.label : '') + ' ticker box ' + relativeBox.left + ',' + relativeBox.top + ' to ' + relativeBox.right + ',' + relativeBox.bottom + ' inside ' + size.width + 'x' + size.height);
 }
 
 async function signIn(browser) {
@@ -246,19 +335,22 @@ async function signIn(browser) {
 			wp(['post', 'update', demoId, '--post_content=' + content]);
 		}
 
-		// Up example for inline and Card; down example for Large.
+		// Captions match the images: Inline (up), Card (down), Large (up).
 		await page.goto('/?page_id=' + demoId);
-		await shotWithContext(page, 'screenshot-4.png', '.tk-inline');
-		await page.locator('.tk-card .cokama-ticker__change--up').waitFor();
-		console.log('ASSERT shot 5 Card layout shows up change');
-		await shot(page, 'screenshot-5.png', { selector: '.tk-card' });
+		await page.locator('.tk-inline .cokama-ticker__change--up').waitFor();
+		await shotWithContext(page, 'screenshot-4.png', '.tk-inline', { direction: 'up', label: 'Inline (up)' });
 
 		setPrice(9.5);
 		wp(['cokama-tk', 'refresh']);
 		await page.goto('/?page_id=' + demoId);
-		await page.locator('.tk-large .cokama-ticker__change--down').waitFor();
-		console.log('ASSERT shot 6 Large layout shows down change');
-		await shotWithContext(page, 'screenshot-6.png', '.tk-large');
+		await page.locator('.tk-card .cokama-ticker__change--down').waitFor();
+		await shotWithContext(page, 'screenshot-5.png', '.tk-card', { direction: 'down', label: 'Card (down)' });
+
+		setPrice(12.34);
+		wp(['cokama-tk', 'refresh']);
+		await page.goto('/?page_id=' + demoId);
+		await page.locator('.tk-large .cokama-ticker__change--up').waitFor();
+		await shotWithContext(page, 'screenshot-6.png', '.tk-large', { direction: 'up', label: 'Large (up)' });
 
 		// 7. A stale value: three failures keep the last good value.
 		wp(['eval', 'update_option("cokama_tk_settings", array_merge(get_option("cokama_tk_settings", array()), array("url"=>"https://www.cokama.new/wp-content/uploads/cokama-tk-fixtures/bad.json")));']);
@@ -273,9 +365,9 @@ async function signIn(browser) {
 		await page.locator('.cokama-tk-preview').scrollIntoViewIfNeeded();
 		await shot(page, 'screenshot-7.png', { selector: '.cokama-tk-preview' });
 
-		// 8. The Elementor widget.
+		// 8. The Elementor widget. Move the price up from the last good 12.34.
 		wp(['eval', 'update_option("cokama_tk_settings", array_merge(get_option("cokama_tk_settings", array()), array("url"=>"https://www.cokama.new/wp-content/uploads/cokama-tk-fixtures/quote.json")));']);
-		setPrice(12.34);
+		setPrice(13.4);
 		try {
 			wp(['cokama-tk', 'refresh']);
 		} catch (error) {

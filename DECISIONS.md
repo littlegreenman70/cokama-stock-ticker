@@ -14,3 +14,6 @@
 - 2026-12-13: Domain Path header removed from the ticker plugin. The empty `languages` folder is not shipped in the zip, and WordPress uses `/languages` by default, so the header was noise that Plugin Check flagged.
 - 2026-12-14: `No change` is ordinary visible text with an `unchanged` screen-reader span; the flat arrow stays decorative, so assistive tech hears one clear phrase.
 - 2026-12-14: Context screenshots clip full viewport width around the ticker with 110 px above and below, showing where the ticker sits without empty page space.
+- 2026-12-14: Screenshots 4, 5 and 6 are element captures of the Inline, Card and Large tickers with 24 px of page context on every side, so no card is cut through; Playwright asserts every ticker box is fully inside the image and captions name the layout and direction.
+- 2026-12-14: wordpress.org assets use the Cokama footer green `#2D6A4F` (computed footer background `rgb(45, 106, 79)` on local www.cokama.new), white name and mint tagline. The 1544 banner name measures 75.6 px; contrast is 6.39:1 for the name and 5.56:1 for the tagline.
+- 2026-12-14: `str_getcsv()` now receives the enclosure and escape arguments explicitly. This keeps the existing backslash-escape behaviour and removes the PHP 8.4 deprecation that failed unit tests.

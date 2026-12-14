@@ -22,3 +22,10 @@
 - Done: zero change renders `No change` in muted text with screen-reader `unchanged`; unit test asserts it and forbids `0.00`.
 - Done: screenshots include Card and Large up/down examples; shots 4 and 6 use content+context clips; capture checks no E2E/10-digit/pink.
 - Done: contact sheet and docs copies rebuilt; smoke script fixes; zip rebuilt.
+
+## Prompt 08
+
+- Done: shots 4, 5 and 6 recaptured as Inline (up), Card (down) and Large (up) element captures with 24 px context; bounding-box assertions and readme captions updated.
+- Done: capture overlay guard rejects any outside fixed/sticky overlay or cookie text; element captures pass the same guard.
+- Done: `.wordpress-org/` assets built by `bin/build-assets.sh` with assertions; assets contact sheet built.
+- Done: `str_getcsv()` escape argument made explicit for PHP 8.4; unit and integration tests pass. Zip rebuilt and verified. Docker smoke remains the cloud step.

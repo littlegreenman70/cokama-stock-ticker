@@ -82,9 +82,9 @@ The header value is encrypted with your WordPress salts before it is stored, and
 1. The first-run screen.
 2. The source form with the field finder.
 3. A test result.
-4. Inline layout.
-5. Card layout.
-6. Large figure layout.
+4. Inline layout (up).
+5. Card layout (down).
+6. Large figure layout (up).
 7. A stale value.
 8. The Elementor widget.
 9. On a phone.
