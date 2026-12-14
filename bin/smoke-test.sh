@@ -45,9 +45,12 @@ docker run -d --name "${DB}" --network "${NET}" \
 	-e MYSQL_DATABASE=wordpress \
 	mysql:8.0 >/dev/null
 
-for _ in $(seq 1 60); do
-	if docker exec "${DB}" mysqladmin ping --silent >/dev/null 2>&1; then
-		break
+MYSQL_WAIT=0
+until docker exec "${DB}" mysql -uroot -proot -h127.0.0.1 -e 'SELECT 1' >/dev/null 2>&1; do
+	MYSQL_WAIT=$((MYSQL_WAIT + 2))
+	if [ "${MYSQL_WAIT}" -ge 120 ]; then
+		echo "FAIL: MySQL did not accept queries within 120 seconds" >&2
+		exit 1
 	fi
 	sleep 2
 done
@@ -113,10 +116,7 @@ if [ -n "${COKAMA_TK_SMOKE_EXTRA:-}" ]; then
 	else
 		docker exec -i "${WEB}" tar -xzf - -C "${WP_PATH}/wp-content/plugins" < "${COKAMA_TK_SMOKE_EXTRA}"
 	fi
-	wp_cli plugin install elementor --activate --allow-root >/dev/null
-	if [ "${EXTRA_NAME:-}" != "" ]; then
-		wp_cli plugin activate "${EXTRA_NAME}" --allow-root
-	fi
+	wp_cli plugin activate --all --allow-root
 elif [ -d "${ROOT}/../cokama-spreadsheet-tables" ]; then
 	SIBLING="$(cd "${ROOT}/../cokama-spreadsheet-tables" && pwd)"
 	docker exec "${WEB}" mkdir -p "${WP_PATH}/wp-content/plugins/cokama-spreadsheet-tables"
@@ -148,12 +148,12 @@ wp_cli eval --allow-root '
 '
 
 RENDER="$(wp_cli eval --allow-root 'echo do_shortcode("[cokama_ticker theme=\"dark\"]");')"
-echo "${RENDER}" | grep -q 'class="cokama-ticker' || { echo "FAIL: ticker did not render" >&2; exit 1; }
-echo "${RENDER}" | grep -q 'cokama-ticker--theme-dark' || { echo "FAIL: the theme override was ignored" >&2; exit 1; }
-echo "${RENDER}" | grep -q '<data value="12.34">' || { echo "FAIL: the value was not rendered" >&2; exit 1; }
-echo "${RENDER}" | grep -q 'cokama-ticker__change--up' || { echo "FAIL: the change arrow was not rendered" >&2; exit 1; }
-echo "${RENDER}" | grep -q '<time datetime=' || { echo "FAIL: the last updated time was not rendered" >&2; exit 1; }
-if echo "${RENDER}" | grep -q '<script'; then
+grep -q 'class="cokama-ticker' <<<"${RENDER}" || { echo "FAIL: ticker did not render" >&2; exit 1; }
+grep -q 'cokama-ticker--theme-dark' <<<"${RENDER}" || { echo "FAIL: the theme override was ignored" >&2; exit 1; }
+grep -q '<data value="12.34">' <<<"${RENDER}" || { echo "FAIL: the value was not rendered" >&2; exit 1; }
+grep -q 'cokama-ticker__change--up' <<<"${RENDER}" || { echo "FAIL: the change arrow was not rendered" >&2; exit 1; }
+grep -q '<time datetime=' <<<"${RENDER}" || { echo "FAIL: the last updated time was not rendered" >&2; exit 1; }
+if grep -q '<script' <<<"${RENDER}"; then
 	echo "FAIL: the free plugin printed front-end JavaScript" >&2
 	exit 1
 fi
@@ -182,7 +182,7 @@ UNINSTALL_LOG="$(wp_cli plugin uninstall "${PLUGIN}" --deactivate --allow-root 2
 	echo "FAIL: uninstall exited non-zero (possible fatal)" >&2
 	exit 1
 }
-if echo "${UNINSTALL_LOG}" | grep -qi 'fatal error'; then
+if grep -qi 'fatal error' <<<"${UNINSTALL_LOG}"; then
 	echo "${UNINSTALL_LOG}" >&2
 	echo "FAIL: uninstall printed a fatal error" >&2
 	exit 1
