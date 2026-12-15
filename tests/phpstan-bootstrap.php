@@ -6,7 +6,7 @@
  */
 
 defined( 'ABSPATH' ) || define( 'ABSPATH', __DIR__ . '/wordpress-stub/' );
-define( 'COKAMA_TK_VERSION', '1.2.21' );
+define( 'COKAMA_TK_VERSION', '1.2.22' );
 define( 'COKAMA_TK_FILE', dirname( __DIR__ ) . '/cokama-stock-ticker.php' );
 define( 'COKAMA_TK_DIR', dirname( __DIR__ ) . '/' );
 define( 'COKAMA_TK_URL', 'https://example.test/wp-content/plugins/cokama-stock-ticker/' );

@@ -3,7 +3,7 @@
  * Plugin Name: Cokama Stock Ticker
  * Plugin URI: https://cokama.com/tools/cokama-stock-ticker/
  * Description: Show one live value, such as a share price or an exchange rate, from a CSV or JSON web address. Refreshed hourly.
- * Version: 1.2.21
+ * Version: 1.2.22
  * Requires at least: 6.5
  * Requires PHP: 7.4
  * Author: iWorks Ireland
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'COKAMA_TK_VERSION', '1.2.21' );
+define( 'COKAMA_TK_VERSION', '1.2.22' );
 define( 'COKAMA_TK_FILE', __FILE__ );
 define( 'COKAMA_TK_DIR', plugin_dir_path( __FILE__ ) );
 define( 'COKAMA_TK_URL', plugin_dir_url( __FILE__ ) );
