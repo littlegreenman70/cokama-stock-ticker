@@ -5,12 +5,14 @@
 # Docker smoke test for Cokama Stock Ticker.
 #
 # Usage: bin/smoke-test.sh <php-version>   e.g. bin/smoke-test.sh 7.4
+#        bin/smoke-test.sh --local         run against www.cokama.new with WP-CLI
 #
 # Starts WordPress + MySQL, activates this plugin alongside Elementor and
 # Cokama Spreadsheet Tables (to prove the shared Cokama Tools menu and two
-# Cokama plugins cooperate), imports the Newtownpark demo, renders a
-# timetable, checks the debug log, then uninstalls with data removal enabled
-# and fails if the uninstall produces any fatal error.
+# Cokama plugins cooperate), seeds a value, renders the ticker, checks the
+# debug log, then uninstalls with data removal enabled and fails if the
+# uninstall produces any fatal error. Local mode runs the same render checks
+# against www.cokama.new and restores the previous ticker options afterwards.
 #
 # Options:
 #   COKAMA_TK_SMOKE_EXTRA  tar.gz of extra plugins, or one plugin folder, used
@@ -23,21 +25,68 @@
 
 set -euo pipefail
 
-VERSION="${1:?Usage: bin/smoke-test.sh <php-version>}"
+LOCAL=0
+if [ "${1:-}" = "--local" ]; then
+	LOCAL=1
+	VERSION="local"
+	SITE="${COKAMA_SMOKE_SITE:-/opt/homebrew/var/www/www.cokama.new}"
+else
+	VERSION="${1:?Usage: bin/smoke-test.sh <--local|php-version>}"
+fi
 ROOT="${COKAMA_TK_SMOKE_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 KEY="${VERSION//./}"
 DB="cokama-tk-smoke-db-${KEY}"
 WEB="cokama-tk-smoke-web-${KEY}"
 NET="cokama-tk-smoke-net-${KEY}"
 PORT="${COKAMA_TK_SMOKE_PORT:-8898}"
-WP_PATH="/var/www/html"
 PLUGIN="cokama-stock-ticker"
+DEBUG_OFFSET=0
+if [ "${LOCAL}" = "1" ]; then
+	WP_PATH="${SITE}"
+	if [ -f "${WP_PATH}/wp-content/debug.log" ]; then
+		DEBUG_OFFSET="$(wc -c < "${WP_PATH}/wp-content/debug.log" | tr -d ' ')"
+	fi
+else
+	WP_PATH="/var/www/html"
+fi
 
 cleanup() {
+	if [ "${LOCAL}" = "1" ]; then
+		wp_cli eval --allow-root '
+			$prev = json_decode( (string) getenv( "COKAMA_TK_SMOKE_PREV" ), true );
+			if ( is_array( $prev ) ) {
+				if ( ! empty( $prev["settings_exists"] ) ) {
+					update_option( "cokama_tk_settings", $prev["settings"], false );
+				} else {
+					delete_option( "cokama_tk_settings" );
+				}
+				if ( ! empty( $prev["state_exists"] ) ) {
+					update_option( "cokama_tk_state", $prev["state"], false );
+				} else {
+					delete_option( "cokama_tk_state" );
+				}
+			}
+		' >/dev/null 2>&1 || true
+		return
+	fi
 	docker rm -f "${WEB}" >/dev/null 2>&1 || true
 	docker rm -f "${DB}" >/dev/null 2>&1 || true
 	docker network rm "${NET}" >/dev/null 2>&1 || true
 }
+if [ "${LOCAL}" = "1" ]; then
+	wp_cli() {
+		php -d memory_limit=512M /opt/homebrew/bin/wp --path="${SITE}" "$@"
+	}
+	COKAMA_TK_SMOKE_PREV="$(wp_cli eval --allow-root 'echo wp_json_encode( array(
+		"settings_exists" => false !== get_option( "cokama_tk_settings", false ),
+		"settings" => get_option( "cokama_tk_settings", null ),
+		"state_exists" => false !== get_option( "cokama_tk_state", false ),
+		"state" => get_option( "cokama_tk_state", null )
+	) );')"
+	export COKAMA_TK_SMOKE_PREV
+	trap cleanup EXIT
+	echo "== local: using ${SITE} =="
+else
 trap cleanup EXIT
 
 echo "== PHP ${VERSION}: starting MySQL and WordPress =="
@@ -132,6 +181,7 @@ else
 	wp_cli plugin install elementor cokama-spreadsheet-tables --activate --allow-root >/dev/null
 fi
 wp_cli plugin activate "${PLUGIN}" --allow-root
+fi
 
 echo "== PHP ${VERSION}: seeding a value and rendering the ticker =="
 wp_cli eval --allow-root '
@@ -167,12 +217,24 @@ if [ "${NEXT}" = "0" ]; then
 fi
 
 echo "== PHP ${VERSION}: checking debug.log =="
-if docker exec "${WEB}" sh -c "test -f ${WP_PATH}/wp-content/debug.log && grep -qi cokama ${WP_PATH}/wp-content/debug.log"; then
+if [ "${LOCAL}" = "1" ]; then
+	if [ -f "${WP_PATH}/wp-content/debug.log" ]; then
+		NEW_LOG="$(tail -c +$((DEBUG_OFFSET + 1)) "${WP_PATH}/wp-content/debug.log" | grep -i cokama || true)"
+		if [ -n "${NEW_LOG}" ]; then
+			echo "FAIL: debug.log has lines from Cokama plugins" >&2
+			echo "${NEW_LOG}" | tail -40 >&2
+			exit 1
+		fi
+	fi
+elif docker exec "${WEB}" sh -c "test -f ${WP_PATH}/wp-content/debug.log && grep -qi cokama ${WP_PATH}/wp-content/debug.log"; then
 	echo "FAIL: debug.log has lines from Cokama plugins" >&2
 	docker exec "${WEB}" grep -i cokama "${WP_PATH}/wp-content/debug.log" | tail -40 >&2
 	exit 1
 fi
 
+if [ "${LOCAL}" = "1" ]; then
+	echo "== local: skipping uninstall (shared site plugin stays active) =="
+else
 echo "== PHP ${VERSION}: uninstalling and checking data removal =="
 wp_cli eval --allow-root '
 	$settings = get_option("cokama_tk_settings", array());
@@ -197,6 +259,7 @@ fi
 if wp_cli option get cokama_tk_state --allow-root >/dev/null 2>&1; then
 	echo "FAIL: state option still exists after uninstall" >&2
 	exit 1
+fi
 fi
 
 echo "PASS: PHP ${VERSION} smoke test"
