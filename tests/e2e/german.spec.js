@@ -66,7 +66,7 @@ test.describe('German translation proof', () => {
 		await expect(ticker).toBeVisible();
 		await expect(ticker.locator('.cokama-ticker__updated')).toContainText('Zuletzt aktualisiert');
 		await assertNoEnglish(page, '.cokama-ticker', ['Last updated', 'unchanged', 'No change']);
-		const proof = await assertLayout(page, '.cokama-ticker');
+		const proof = await assertLayout(page, '.cokama-ticker', '.cokama-ticker__value, .cokama-ticker__change, .cokama-ticker__updated');
 		console.log('DE stock ticker front end layout proof ' + JSON.stringify(proof));
 	});
 });

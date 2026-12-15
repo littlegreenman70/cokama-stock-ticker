@@ -85,8 +85,8 @@ async function assertNoEnglish(page, scope, phrases) {
 	return { checked: phrases.length };
 }
 
-async function assertLayout(page, scope) {
-	const proof = await page.evaluate((selector) => {
+async function assertLayout(page, scope, extraSelector) {
+	const proof = await page.evaluate(({ selector, extra }) => {
 		const root = document.querySelector(selector);
 		if (!root) {
 			return { missing: selector, checked: 0, clipped: [], offscreen: [] };
@@ -96,7 +96,7 @@ async function assertLayout(page, scope) {
 			const box = node.getBoundingClientRect();
 			return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) !== 0 && box.width > 0 && box.height > 0;
 		};
-		const nodes = root.querySelectorAll('button, a.button, .button, [role="tab"], .cokama-tt__chip, .cokama-st__chip, th');
+		const nodes = root.querySelectorAll('button, a.button, .button, [role="tab"], .cokama-tt__chip, .cokama-st__chip, th' + (extra ? ',' + extra : ''));
 		const clipped = [];
 		const offscreen = [];
 		let checked = 0;
@@ -115,7 +115,7 @@ async function assertLayout(page, scope) {
 			}
 		});
 		return { checked: checked, clipped: clipped, offscreen: offscreen };
-	}, scope);
+	}, { selector: scope, extra: extraSelector || '' });
 	if (proof.missing) {
 		throw new Error('Layout scope missing: ' + proof.missing);
 	}
