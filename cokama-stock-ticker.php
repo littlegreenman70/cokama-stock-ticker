@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Cokama Stock Ticker
- * Plugin URI: https://cokama.com/tools/cokama-stock-ticker/
+ * Plugin URI: https://cokama.com/plugins/cokama-stock-ticker/
  * Description: Show one live value, such as a share price or an exchange rate, from a CSV or JSON web address. Refreshed hourly.
  * Version: 1.2.22
  * Requires at least: 6.5

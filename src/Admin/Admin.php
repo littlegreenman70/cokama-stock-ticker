@@ -425,7 +425,7 @@ final class Admin {
 
 		echo '<p class="cokama-tk-pro">';
 		echo esc_html__( 'Want several prices, minute-by-minute updates and a scrolling ticker?', 'cokama-stock-ticker' );
-		echo ' <a href="' . esc_url( 'https://cokama.com/tools/cokama-stock-ticker/?utm_source=wp-plugin&utm_medium=link&utm_campaign=tk-free' ) . '">' . esc_html__( 'Cokama All Access: every Cokama Pro plugin, $10/year + VAT, 30-day money-back', 'cokama-stock-ticker' ) . '</a>';
+		echo ' <a href="' . esc_url( 'https://cokama.com/plugins/cokama-stock-ticker/?utm_source=wp-plugin&utm_medium=link&utm_campaign=tk-free' ) . '">' . esc_html__( 'Cokama All Access: every Cokama Pro plugin, $10/year + VAT, 30-day money-back', 'cokama-stock-ticker' ) . '</a>';
 		echo ' <button type="button" class="button-link" data-cokama-tk-dismiss>' . esc_html__( 'Dismiss', 'cokama-stock-ticker' ) . '</button>';
 		echo '</p>';
 	}
