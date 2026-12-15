@@ -7,6 +7,7 @@
 
 namespace Cokama\StockTicker;
 
+use Cokama\StockTicker\Vendor\Cokama\Import\Support\Strings;
 use Cokama\StockTicker\Admin\Admin;
 use Cokama\StockTicker\Cli\Commands;
 use Cokama\StockTicker\Cron\Scheduler;
@@ -49,6 +50,7 @@ final class Plugin {
 	 * @return void
 	 */
 	public static function boot() {
+		Strings::set_text_domain( 'cokama-stock-ticker' );
 		self::instance();
 	}
 

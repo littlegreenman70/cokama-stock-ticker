@@ -475,6 +475,7 @@ async function signIn(browser) {
 		await phone.close();
 
 		await context.close();
+		execFileSync('node', [path.join(__dirname, 'capture-german.js')], { stdio: 'inherit' });
 	} finally {
 		await browser.close();
 		if (complianz) {

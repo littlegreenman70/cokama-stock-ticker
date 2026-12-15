@@ -106,19 +106,14 @@ final class Admin {
 		}
 
 		wp_enqueue_style( 'cokama-tk-admin', COKAMA_TK_URL . 'assets/css/admin.css', array(), COKAMA_TK_VERSION );
-		wp_enqueue_script( 'cokama-tk-admin', COKAMA_TK_URL . 'assets/js/admin.js', array(), COKAMA_TK_VERSION, true );
+		wp_enqueue_script( 'cokama-tk-admin', COKAMA_TK_URL . 'assets/js/admin.js', array( 'wp-i18n' ), COKAMA_TK_VERSION, true );
+		wp_set_script_translations( 'cokama-tk-admin', 'cokama-stock-ticker', COKAMA_TK_DIR . 'languages' );
 		wp_localize_script(
 			'cokama-tk-admin',
 			'cokamaTkAdmin',
 			array(
 				'ajax'  => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
 				'nonce' => wp_create_nonce( 'cokama_tk_fields' ),
-				'i18n'  => array(
-					'found'  => __( 'Numeric fields found. Choose one below.', 'cokama-stock-ticker' ),
-					'none'   => __( 'No numeric fields were found. Check the address and the format.', 'cokama-stock-ticker' ),
-					'failed' => __( 'That request did not work. Try again.', 'cokama-stock-ticker' ),
-					'busy'   => __( 'Looking…', 'cokama-stock-ticker' ),
-				),
 			)
 		);
 	}

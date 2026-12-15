@@ -1,0 +1,27 @@
+{
+    "translation-revision-date": "2026-12-15T17:10:44+00:00",
+    "generator": "WP-CLI\/2.12.0",
+    "source": "assets\/js\/a.js",
+    "domain": "messages",
+    "locale_data": {
+        "messages": {
+            "": {
+                "domain": "messages",
+                "lang": "fr_FR",
+                "plural-forms": "nplurals=2; plural=(n > 1);"
+            },
+            "Looking\u2026": [
+                "En regardant\u2026"
+            ],
+            "That request did not work. Try again.": [
+                "Cette demande n'a pas fonctionn\u00e9. Essayer \u00e0 nouveau."
+            ],
+            "No numeric fields were found. Check the address and the format.": [
+                "Aucun champ num\u00e9rique n'a \u00e9t\u00e9 trouv\u00e9. V\u00e9rifiez l'adresse et le format."
+            ],
+            "Numeric fields found. Choose one below.": [
+                "Champs num\u00e9riques trouv\u00e9s. Choisissez-en un ci-dessous."
+            ]
+        }
+    }
+}

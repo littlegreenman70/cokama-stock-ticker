@@ -54,6 +54,7 @@ final class Block {
 			COKAMA_TK_DIR . 'block',
 			array( 'render_callback' => array( $this, 'render' ) )
 		);
+		wp_set_script_translations( 'cokama-stock-ticker-editor-script', 'cokama-stock-ticker', COKAMA_TK_DIR . 'languages' );
 
 		$themes = array(
 			array(

@@ -1,6 +1,8 @@
-/* global cokamaTkAdmin, jQuery */
-( function ( $ ) {
+/* global cokamaTkAdmin, jQuery, wp */
+( function ( $, i18n ) {
 	'use strict';
+
+	var __ = i18n.__;
 
 	function formatChanged() {
 		var format = $( '#cokama-tk-format' ).val();
@@ -17,7 +19,7 @@
 			var button = $( this );
 			var box = $( '#cokama-tk-fields' );
 			button.prop( 'disabled', true );
-			box.text( cokamaTkAdmin.i18n.busy );
+			box.text( __( 'Looking…', 'cokama-stock-ticker' ) );
 
 			$.post( cokamaTkAdmin.ajax, {
 				action: 'cokama_tk_fields',
@@ -26,15 +28,15 @@
 			} )
 				.done( function ( response ) {
 					if ( ! response || ! response.success ) {
-						box.text( response && response.data && response.data.message ? response.data.message : cokamaTkAdmin.i18n.failed );
+						box.text( response && response.data && response.data.message ? response.data.message : __( 'That request did not work. Try again.', 'cokama-stock-ticker' ) );
 						return;
 					}
 					var fields = response.data.fields || [];
 					if ( ! fields.length ) {
-						box.text( cokamaTkAdmin.i18n.none );
+						box.text( __( 'No numeric fields were found. Check the address and the format.', 'cokama-stock-ticker' ) );
 						return;
 					}
-					var list = $( '<div>' ).append( $( '<p>' ).text( cokamaTkAdmin.i18n.found ) );
+					var list = $( '<div>' ).append( $( '<p>' ).text( __( 'Numeric fields found. Choose one below.', 'cokama-stock-ticker' ) ) );
 					fields.forEach( function ( field ) {
 						list.append(
 							$( '<button type="button" class="button cokama-tk-field">' )
@@ -48,7 +50,7 @@
 					box.empty().append( list );
 				} )
 				.fail( function () {
-					box.text( cokamaTkAdmin.i18n.failed );
+					box.text( __( 'That request did not work. Try again.', 'cokama-stock-ticker' ) );
 				} )
 				.always( function () {
 					button.prop( 'disabled', false );
@@ -63,4 +65,4 @@
 			$( this ).closest( '.cokama-tk-pro' ).remove();
 		} );
 	} );
-} )( window.jQuery );
+} )( window.jQuery, window.wp.i18n );

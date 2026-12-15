@@ -44,3 +44,8 @@
 
 - Done: added `bin/check-zip-fresh.sh` comparing every PHP/JS/CSS file in the built zip with committed HEAD.
 - Done: rebuilt `~/Downloads/cokama-stock-ticker.zip` so it includes commit 29cb7ab (screen takeover hook); freshness check PASS.
+
+## Prompt 14
+
+- Done: all PHP/JS strings translatable; admin.js now uses `wp.i18n`; POT, five draft locales `.po`/`.mo`/`.json`, `bin/check-i18n.sh`, `bin/build-i18n.sh`, PHPUnit `TranslationTest`, Playwright `german.spec.js`, German capture steps `screenshot-10`/`screenshot-11`.
+- Next for nightly review: run full checks and retake screenshots including German shots.

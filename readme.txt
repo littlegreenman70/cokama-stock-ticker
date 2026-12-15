@@ -77,6 +77,10 @@ The last good value stays on the page. After three failures in a row it is marke
 
 The header value is encrypted with your WordPress salts before it is stored, and it is never printed on a page or written to the fetch log.
 
+= Can I help with translations? =
+
+Yes. The plugin ships with German, French, Spanish, Italian and Dutch. You can suggest or improve translations on translate.wordpress.org.
+
 == Screenshots ==
 
 1. The first-run screen.
@@ -92,6 +96,7 @@ The header value is encrypted with your WordPress salts before it is stored, and
 == Changelog ==
 
 = 1.2.21 =
+* Translation ready, with German, French, Spanish, Italian and Dutch included.
 * First release.
 
 == Upgrade Notice ==

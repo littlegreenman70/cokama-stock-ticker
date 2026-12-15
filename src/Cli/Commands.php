@@ -34,7 +34,7 @@ final class Commands {
 	public static function refresh() {
 		$result = ( new Refresher() )->run( false );
 		if ( $result['ok'] ) {
-			\WP_CLI::success( 'Value: ' . (string) $result['value'] );
+			\WP_CLI::success( sprintf( /* translators: %s: ticker value. */ __( 'Value: %s', 'cokama-stock-ticker' ), (string) $result['value'] ) );
 			return;
 		}
 		\WP_CLI::error( (string) $result['error'] );
@@ -47,9 +47,9 @@ final class Commands {
 	 */
 	public static function status() {
 		$state = State::get();
-		\WP_CLI::line( 'value: ' . ( null === $state['value'] ? 'none' : (string) $state['value'] ) );
-		\WP_CLI::line( 'stale: ' . ( $state['stale'] ? 'yes' : 'no' ) );
-		\WP_CLI::line( 'failures: ' . (int) $state['failures'] );
-		\WP_CLI::line( 'next cron: ' . (string) wp_next_scheduled( Config::CRON ) );
+		\WP_CLI::line( sprintf( /* translators: %s: ticker value or none. */ __( 'value: %s', 'cokama-stock-ticker' ), null === $state['value'] ? __( 'none', 'cokama-stock-ticker' ) : (string) $state['value'] ) );
+		\WP_CLI::line( sprintf( /* translators: %s: yes or no. */ __( 'stale: %s', 'cokama-stock-ticker' ), $state['stale'] ? __( 'yes', 'cokama-stock-ticker' ) : __( 'no', 'cokama-stock-ticker' ) ) );
+		\WP_CLI::line( sprintf( /* translators: %d: failure count. */ __( 'failures: %d', 'cokama-stock-ticker' ), (int) $state['failures'] ) );
+		\WP_CLI::line( sprintf( /* translators: %s: next scheduled cron time. */ __( 'next cron: %s', 'cokama-stock-ticker' ), (string) wp_next_scheduled( Config::CRON ) ) );
 	}
 }
