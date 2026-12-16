@@ -1,0 +1,213 @@
+/*
+ * Cokama Stock Ticker front end.
+ *
+ * Colours, borders, radius, spacing and shadows come from the shared theme
+ * engine in cokama-import-core, exposed as --cokama-ticker-* custom
+ * properties on the wrapper. Nothing here hard-codes a palette.
+ */
+
+.cokama-ticker {
+	--cokama-ticker-accent: #2271b1;
+	--cokama-ticker-bg: #ffffff;
+	--cokama-ticker-surface: #ffffff;
+	--cokama-ticker-text: #1d2327;
+	--cokama-ticker-muted: #4a5560;
+	--cokama-ticker-line: #dfe3e8;
+	--cokama-ticker-radius: 0.5rem;
+	--cokama-ticker-space: 0.9rem;
+	--cokama-ticker-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+	--cokama-ticker-header-bg: transparent;
+	--cokama-ticker-header-text: #1d2327;
+	--cokama-ticker-header-band: 3px;
+	--cokama-ticker-badge-bg: #eef2f7;
+	--cokama-ticker-badge-text: #26323d;
+	--cokama-ticker-strong-weight: 700;
+	--cokama-ticker-font-scale: 1;
+
+	box-sizing: border-box;
+	color: var(--cokama-ticker-text);
+	font-family: inherit;
+	font-size: calc(1em * var(--cokama-ticker-font-scale, 1));
+	line-height: 1.45;
+	background: transparent;
+	color: var(--cokama-ticker-text);
+}
+
+.cokama-ticker *,
+.cokama-ticker *::before,
+.cokama-ticker *::after {
+	box-sizing: inherit;
+}
+
+.cokama-ticker__label {
+	margin: 0 0 4px;
+	color: var(--cokama-ticker-muted);
+	font-size: 0.85em;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
+.cokama-ticker__value {
+	margin: 0;
+	font-size: 1.9em;
+	font-weight: var(--cokama-ticker-strong-weight, 700);
+	line-height: 1.15;
+	letter-spacing: -0.01em;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+
+.cokama-ticker__value--empty {
+	font-size: 1em;
+	font-weight: 400;
+	color: var(--cokama-ticker-muted);
+}
+
+.cokama-ticker__change {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin: 6px 0 0;
+	font-size: 0.95em;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.cokama-ticker__arrow {
+	flex: none;
+}
+
+.cokama-ticker__updated,
+.cokama-ticker__stale {
+	margin: 6px 0 0;
+	font-size: 0.8em;
+	color: var(--cokama-ticker-muted);
+}
+
+.cokama-ticker__stale {
+	font-weight: 600;
+	color: #8a4b00;
+}
+
+/* A theme can put a band above the label. Clean and Bold use it. */
+
+.cokama-ticker--layout-card .cokama-ticker__label,
+.cokama-ticker--layout-large .cokama-ticker__label {
+	padding-top: calc(var(--cokama-ticker-header-band) + 2px);
+	border-top: var(--cokama-ticker-header-band) solid var(--cokama-ticker-accent);
+	display: block;
+}
+
+.cokama-ticker--theme-minimal .cokama-ticker__label {
+	padding-top: 0;
+	border-top: 0;
+}
+
+/* Layouts */
+
+.cokama-ticker--layout-inline {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 10px;
+	padding: 4px 0;
+	background: transparent;
+}
+
+.cokama-ticker--layout-inline .cokama-ticker__label {
+	margin: 0;
+}
+
+.cokama-ticker--layout-inline .cokama-ticker__value {
+	font-size: 1.25em;
+}
+
+.cokama-ticker--layout-inline .cokama-ticker__change,
+.cokama-ticker--layout-inline .cokama-ticker__updated {
+	margin: 0;
+}
+
+.cokama-ticker--layout-card {
+	display: block;
+	padding: var(--cokama-ticker-space);
+	background: var(--cokama-ticker-surface);
+	border: var(--cokama-ticker-border-width, 1px) solid var(--cokama-ticker-line);
+	border-radius: var(--cokama-ticker-radius);
+	box-shadow: var(--cokama-ticker-shadow);
+}
+
+.cokama-ticker--layout-large {
+	display: inline-block;
+	padding: var(--cokama-ticker-space);
+	text-align: inherit;
+	background: var(--cokama-ticker-surface);
+	border: var(--cokama-ticker-border-width, 1px) solid var(--cokama-ticker-line);
+	border-radius: var(--cokama-ticker-radius);
+	box-shadow: var(--cokama-ticker-shadow);
+}
+
+.cokama-ticker--layout-large .cokama-ticker__value {
+	font-size: 3.25em;
+	letter-spacing: -0.02em;
+}
+
+.cokama-ticker--layout-large .cokama-ticker__label {
+	font-size: 0.8em;
+}
+
+/* Sizes */
+
+.cokama-ticker--size-small .cokama-ticker__value {
+	font-size: 1.2em;
+}
+
+.cokama-ticker--size-large .cokama-ticker__value {
+	font-size: 2.6em;
+}
+
+.cokama-ticker--layout-large.cokama-ticker--size-small .cokama-ticker__value {
+	font-size: 2em;
+}
+
+/* Alignment */
+
+.cokama-ticker--align-center {
+	text-align: center;
+}
+
+.cokama-ticker--align-center .cokama-ticker__change {
+	justify-content: center;
+}
+
+.cokama-ticker--align-right {
+	text-align: right;
+}
+
+.cokama-ticker--align-right .cokama-ticker__change {
+	justify-content: flex-end;
+}
+
+/* Badge look for the change, when the theme supplies one */
+
+.cokama-ticker__change--up,
+.cokama-ticker__change--down {
+	font-weight: 700;
+}
+
+.cokama-ticker.is-stale .cokama-ticker__value {
+	opacity: 0.7;
+}
+
+.cokama-ticker .screen-reader-text {
+	border: 0;
+	clip: rect(1px, 1px, 1px, 1px);
+	clip-path: inset(50%);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+	word-wrap: normal;
+}

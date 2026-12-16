@@ -1,0 +1,13 @@
+{
+	"symbol": "CKM",
+	"name": "Cokama plc",
+	"quote": {
+		"price": 12.34,
+		"previousClose": 12.1,
+		"currency": "EUR"
+	},
+	"history": [
+		{ "date": "2026-12-11", "close": 12.1 },
+		{ "date": "2026-12-12", "close": 12.34 }
+	]
+}

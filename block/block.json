@@ -1,0 +1,26 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "cokama/stock-ticker",
+	"title": "Cokama Stock Ticker",
+	"category": "widgets",
+	"icon": "chart-line",
+	"description": "Show the live value set up in Cokama Tools > Stock Ticker.",
+	"keywords": [ "ticker", "price", "stock", "value", "cokama" ],
+	"textdomain": "cokama-stock-ticker",
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"spacing": { "margin": true }
+	},
+	"attributes": {
+		"theme": { "type": "string", "default": "" },
+		"layout": { "type": "string", "default": "" },
+		"size": { "type": "string", "default": "" },
+		"align": { "type": "string", "default": "" },
+		"showChange": { "type": "string", "default": "" },
+		"showUpdated": { "type": "string", "default": "" }
+	},
+	"editorScript": "file:./index.js",
+	"style": "cokama-tk-frontend"
+}

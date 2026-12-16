@@ -1,0 +1,162 @@
+/* Cokama Stock Ticker admin screen. */
+
+.cokama-tk-admin__cols {
+	display: grid;
+	gap: 24px;
+	grid-template-columns: minmax(0, 1fr) 340px;
+	align-items: start;
+	margin-top: 12px;
+}
+
+@media (max-width: 1100px) {
+	.cokama-tk-admin__cols {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.cokama-tk-form h2 {
+	margin: 20px 0 8px;
+	padding-top: 12px;
+	border-top: 1px solid #dcdcde;
+	font-size: 16px;
+}
+
+.cokama-tk-form h2:first-of-type {
+	border-top: 0;
+	padding-top: 0;
+	margin-top: 8px;
+}
+
+.cokama-tk-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 10px;
+}
+
+.cokama-tk-row > label:first-child {
+	min-width: 170px;
+	font-weight: 600;
+}
+
+.cokama-tk-row .description {
+	flex-basis: 100%;
+	margin-left: 178px;
+	color: #646970;
+}
+
+.cokama-tk-actions {
+	margin-top: 18px;
+}
+
+.cokama-tk-themes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-bottom: 14px;
+}
+
+.cokama-tk-theme {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 10px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	cursor: pointer;
+}
+
+.cokama-tk-theme__dot {
+	width: 14px;
+	height: 14px;
+	border: 1px solid #c3c4c7;
+	border-radius: 50%;
+	display: inline-block;
+}
+
+.cokama-tk-preview {
+	padding: 20px;
+	margin: 8px 0 20px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+}
+
+.cokama-tk-test {
+	padding: 12px 14px;
+	background: #fff;
+	border-left: 4px solid #2271b1;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.cokama-tk-test__snippet code {
+	display: block;
+	max-width: 100%;
+	overflow: auto;
+	white-space: pre-wrap;
+	word-break: break-word;
+	background: #f6f7f7;
+	padding: 8px;
+}
+
+.cokama-tk-test__error {
+	color: #b32d2e;
+	font-weight: 600;
+}
+
+.cokama-tk-status {
+	margin: 0 0 12px;
+	padding: 0;
+	list-style: none;
+}
+
+.cokama-tk-status li {
+	padding: 6px 0;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.cokama-tk-status li.is-stale {
+	color: #8a4b00;
+	font-weight: 600;
+}
+
+.cokama-tk-cron-help {
+	margin: 8px 0 4px;
+}
+
+.cokama-tk-cron {
+	display: block;
+	padding: 8px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	word-break: break-all;
+}
+
+.cokama-tk-side h2 {
+	font-size: 15px;
+	margin: 0 0 8px;
+}
+
+.cokama-tk-admin__side > h2 {
+	margin-top: 18px;
+}
+
+.cokama-tk-pro {
+	margin-top: 18px;
+	padding: 12px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	font-size: 13px;
+}
+
+.cokama-tk-market {
+	max-width: 900px;
+	margin-top: 24px;
+	padding-top: 12px;
+	border-top: 1px solid #dcdcde;
+	color: #646970;
+	font-size: 12px;
+}
